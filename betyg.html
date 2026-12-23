@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExpressFix — betyg</title>
+<style>
+  :root{
+    --svart:#141414; --rod:#C0271E; --gul:#F2B40B; --gra:#6B6B6B;
+    --ljus:#F5F5F3; --linje:#E2E2DE;
+    --r-sm:10px; --r-md:16px; --r-pill:999px;
+    --skugga-1:0 1px 2px rgba(20,20,20,.06), 0 2px 8px rgba(20,20,20,.05);
+    --skugga-2:0 2px 4px rgba(20,20,20,.07), 0 8px 24px rgba(20,20,20,.08);
+    --ring:0 0 0 4px rgba(242,180,11,.28);
+    --font:-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:var(--font);color:var(--svart);
+    background:
+      radial-gradient(900px 420px at 92% -6%, rgba(242,180,11,.09), transparent 60%),
+      radial-gradient(760px 380px at -6% 8%, rgba(192,39,30,.05), transparent 58%),
+      #fff;
+    line-height:1.55;font-size:16px;-webkit-font-smoothing:antialiased;
+  }
+  /* Logotyp och bakgrundsmotiv */
+  header .in{align-items:center}
+  .mark{height:38px;width:auto;display:block}
+  .brand{position:relative;z-index:2}
+  .bgcar{
+    position:absolute;right:-10px;top:40%;transform:translateY(-50%);
+    height:150%;max-height:220px;width:auto;pointer-events:none;z-index:1;
+  }
+  header .in,header .wrap{position:relative;z-index:3}
+  @media(max-width:720px){ .bgcar{display:none} }
+
+  .wrap{max-width:620px;margin:0 auto;padding:26px 20px 70px}
+  header{
+    color:#fff;padding:24px 0 22px;margin-bottom:26px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(520px 200px at 84% 0%, rgba(242,180,11,.16), transparent 62%),
+      radial-gradient(420px 200px at 2% 100%, rgba(192,39,30,.18), transparent 60%),
+      linear-gradient(168deg,#1B1B1B,#141414 60%,#101010);
+    border-bottom:1px solid rgba(242,180,11,.2);
+  }
+  header .in{max-width:620px;margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .logo{
+    background:linear-gradient(180deg,#FFD24A,var(--gul));color:var(--svart);
+    font-weight:800;font-size:13px;letter-spacing:.13em;padding:7px 13px;
+    border-radius:var(--r-pill);box-shadow:0 4px 12px rgba(242,180,11,.32), inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  header a{color:#C9C9C6;font-size:13px;text-decoration:none}
+  h1{font-size:24px;margin:0 0 6px;letter-spacing:-.02em}
+  h2{font-size:17px;color:var(--rod);margin:30px 0 8px}
+  p.lead{color:var(--gra);margin:0 0 18px}
+  label{display:block;font-weight:bold;font-size:13.5px;margin:16px 0 5px}
+  textarea{width:100%;padding:13px 14px;border:1.5px solid var(--linje);border-radius:var(--r-sm);
+           font-family:inherit;font-size:15.5px;background:#fff;min-height:88px;resize:vertical}
+  textarea:focus{outline:none;border-color:var(--gul);box-shadow:var(--ring)}
+  .betyg{display:flex;gap:8px;margin-top:6px}
+  .betyg input{position:absolute;opacity:0;width:0;height:0}
+  .betyg label{
+    margin:0;flex:1;text-align:center;cursor:pointer;font-weight:700;font-size:15px;
+    padding:11px 0;background:linear-gradient(180deg,#fff,var(--ljus));
+    border:1.5px solid var(--linje);border-radius:var(--r-sm);box-shadow:var(--skugga-1);
+    transition:transform .15s ease, border-color .18s ease, background .18s ease;
+  }
+  .betyg label:hover{transform:translateY(-2px);border-color:var(--gul)}
+  .betyg input:checked + label{
+    background:linear-gradient(180deg,#FFD24A,var(--gul));border-color:var(--gul);
+    box-shadow:var(--skugga-2), inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  .btn{display:block;width:100%;border:0;cursor:pointer;font-family:inherit;font-weight:700;
+       font-size:16px;padding:16px;margin-top:26px;border-radius:var(--r-pill);
+       background:linear-gradient(180deg,#FFD24A,var(--gul));color:var(--svart);
+       box-shadow:0 4px 14px rgba(242,180,11,.32), inset 0 1px 0 rgba(255,255,255,.5);
+       transition:transform .18s ease, box-shadow .22s ease}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(242,180,11,.4), inset 0 1px 0 rgba(255,255,255,.55)}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn-sek{background:linear-gradient(180deg,#fff,var(--ljus));border:1.5px solid var(--linje);
+           color:var(--svart);margin-top:10px;box-shadow:var(--skugga-1)}
+  .msg{padding:14px 16px;margin:18px 0 0;font-size:14.5px;display:none;word-break:break-word;
+       border-radius:var(--r-sm);box-shadow:var(--skugga-1)}
+  .msg.ok{display:block;background:linear-gradient(180deg,#EDF6F0,#E4F1E9);border:1px solid #BFDCC9;border-left:4px solid #2E7D4F}
+  .msg.err{display:block;background:linear-gradient(180deg,#FDEFED,#FBE6E3);border:1px solid #EFC9C4;border-left:4px solid var(--rod)}
+  .kort{border:1px solid var(--linje);border-radius:var(--r-md);padding:16px 18px;margin:0 0 12px;
+        background:linear-gradient(180deg,#fff,var(--ljus));box-shadow:var(--skugga-1)}
+  .fot{margin-top:34px;padding-top:16px;border-top:1px solid var(--linje);font-size:12.5px;color:var(--gra)}
+  .ver{margin-top:12px;font-size:11.5px;color:#9A9A96;text-align:center}
+  .dold{display:none}
+  .tack{text-align:center;padding:40px 0}
+  .tack .stort{font-size:40px;line-height:1;margin-bottom:14px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="in">
+    <span class="brand"><svg class="mark" style="height:30px" viewBox="0 0 200 44" role="img" aria-label="ExpressFix">
+        <defs>
+          <linearGradient id="mg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFD24A"/><stop offset="1" stop-color="#F2B40B"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="4" width="36" height="36" rx="10" fill="url(#mg)"/>
+        <path d="M30 4 l6 0 -6 0z" fill="none"/>
+        <text x="18" y="30" text-anchor="middle" font-family="Arial,Helvetica,sans-serif"
+              font-size="21" font-weight="800" fill="#141414">E</text>
+        <path d="M9 17 h13 M9 22 h9 M9 27 h12" stroke="#141414" stroke-width="2.6"
+              stroke-linecap="round" opacity=".9"/>
+        <text x="46" y="29" font-family="Arial,Helvetica,sans-serif" font-size="17"
+              font-weight="800" letter-spacing="1.6" fill="#F2B40B">EXPRESSFIX</text>
+      </svg></span>
+    <svg class="bgcar" viewBox="0 0 340 160" aria-hidden="true">
+        <g fill="none" stroke="#F2B40B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".20">
+          <!-- kilformad kaross, låg och lång -->
+          <path d="M18 112 L120 88 L236 84 L300 96 L306 112 L40 118 Z"/>
+          <!-- kupé, en enda sluten välvning -->
+          <path d="M96 92 L132 58 L206 56 L236 86"/>
+          <!-- linje genom karossen -->
+          <path d="M40 106 L298 100"/>
+          <!-- hjul, små och inbäddade -->
+          <path d="M74 118 a12 12 0 0 0 24 0"/>
+          <path d="M232 116 a12 12 0 0 0 24 0"/>
+          <!-- aktern -->
+          <path d="M300 96 L318 90 L318 112 L306 112"/>
+        </g>
+        <g fill="none" stroke="#C0271E" stroke-width="2.6" stroke-linecap="round" opacity=".28">
+          <!-- främre ljusrand -->
+          <path d="M20 108 L34 106"/>
+          <!-- bakre ljusrand -->
+          <path d="M296 104 L312 102"/>
+        </g>
+        <g fill="none" stroke="#F2B40B" stroke-width="2" stroke-linecap="round" opacity=".14">
+          <!-- fartstreck -->
+          <path d="M2 96 h30 M0 106 h22 M6 116 h28"/>
+        </g>
+      </svg>
+    <a href="index.html">Till startsidan</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section id="vy-laddar">
+    <p class="lead">Laddar…</p>
+  </section>
+
+  <section id="vy-betyg" class="dold">
+    <h1>Ärendet är klart</h1>
+    <p class="lead" id="sammanfattning"></p>
+
+    <div id="betyg-msg" class="msg"></div>
+    <div class="ver" id="ver">version: laddas…</div>
+
+    <h2 id="verkstad-rubrik">Betyg på verkstaden</h2>
+    <p class="lead">Det hjälper nästa bilägare att välja.</p>
+
+    <label>Snabbhet</label>
+    <div class="betyg" data-namn="speed"></div>
+
+    <label>Professionalitet</label>
+    <div class="betyg" data-namn="professionalism"></div>
+
+    <label>Bemötande</label>
+    <div class="betyg" data-namn="manner"></div>
+
+    <label for="w_kommentar">Kommentar (valfritt)</label>
+    <textarea id="w_kommentar" placeholder="Vad gick bra eller dåligt?"></textarea>
+
+    <h2 id="app-rubrik">Hjälp oss bli bättre</h2>
+    <p class="lead" id="app-intro">Vi kan alltid bli bättre. Dina svar styr vad vi bygger härnäst.</p>
+
+    <label id="lab-clarity">Förstod du vad som var fel och vad det skulle kosta?</label>
+    <div class="betyg" data-namn="clarity"></div>
+
+    <label id="lab-speed">Fick du svar så snabbt du behövde?</label>
+    <div class="betyg" data-namn="app_speed"></div>
+
+    <label id="lab-trust">Kändes det tryggt hela vägen?</label>
+    <div class="betyg" data-namn="trust"></div>
+
+    <label id="lab-overall">Vad tycker du om appen i helhet?</label>
+    <div class="betyg" data-namn="overall"></div>
+
+    <label for="a_kommentar" id="lab-appkom">Vad skulle vi göra bättre?</label>
+    <textarea id="a_kommentar" placeholder="Skriv fritt — det är det vi bygger vidare på."></textarea>
+
+    <button class="btn" id="skicka">Skicka betygen</button>
+    <button class="btn btn-sek" id="tillbaka">Tillbaka till mina ärenden</button>
+
+    <div class="fot"><a href="villkor.html">Villkor</a> · <a href="integritet.html">Integritet</a> · <a href="policy.html">Policy</a> · Betyget på verkstaden visas för andra bilägare. Dina svar om oss visas bara internt hos ExpressFix.</div>
+  </section>
+
+  <section id="vy-klart" class="dold">
+    <div class="tack">
+      <div class="stort">✓</div>
+      <h1>Tack</h1>
+      <p class="lead" id="tack-text">Det är så här vi blir bättre.</p>
+      <button class="btn" id="tillbaka2">Tillbaka till mina ärenden</button>
+    </div>
+  </section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const VERSION = "betyg v7 · 2026-12-23";
+document.getElementById("ver").textContent = "version: " + VERSION;
+
+const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
+const SB_NYCKEL = "sb_publishable_rQFIITm9XsaWk7rBOwd0Ow_CABgK5J5";
+const sb = supabase.createClient(SB_URL, SB_NYCKEL);
+
+let anvandare = null;
+let arendeId = null;
+let texter = {};
+
+function t(k, f){ return texter[k] || f; }
+function visa(id, text, typ){
+  const b = document.getElementById(id);
+  b.className = "msg " + (typ || "ok");
+  b.textContent = text;
+}
+function stjarnor(namn){
+  let h = "";
+  for (let i = 1; i <= 5; i++){
+    h += '<input type="radio" name="' + namn + '" id="' + namn + '_' + i + '" value="' + i + '"' +
+         (i === 5 ? " checked" : "") + '>' +
+         '<label for="' + namn + '_' + i + '">' + i + '</label>';
+  }
+  return h;
+}
+function varde(namn){
+  const v = document.querySelector('input[name="' + namn + '"]:checked');
+  return v ? parseInt(v.value, 10) : 5;
+}
+function visaVy(vy){
+  ["vy-laddar","vy-betyg","vy-klart"].forEach(id => {
+    document.getElementById(id).classList.toggle("dold", id !== vy);
+  });
+}
+
+async function start(){
+  const p = new URLSearchParams(location.search);
+  arendeId = p.get("arende");
+
+  const s = await sb.auth.getSession();
+  if (!s.data || !s.data.session){
+    visaVy("vy-laddar");
+    document.querySelector("#vy-laddar .lead").textContent =
+      "Du behöver vara inloggad i appen. Öppna appen och tryck Sätt betyg därifrån.";
+    return;
+  }
+  anvandare = s.data.session.user;
+
+  // vem är inloggad? kunden som äger ärendet sätter betyget
+  const jag = anvandare.id;
+  const ca = await sb.from("case_").select("id").eq("id", arendeId).eq("customer_id", jag);
+  const arKund = !ca.error && ca.data && ca.data.length > 0;
+
+  if (!arendeId){
+    document.querySelector("#vy-laddar .lead").textContent =
+      "Inget ärende angivet. Öppna betyget från ditt ärende i appen.";
+    return;
+  }
+
+  // texter
+  const tr = await sb.from("translation").select("key,value").eq("locale","sv-SE");
+  texter = {};
+  if (tr.data) tr.data.forEach(x => { texter[x.key] = x.value; });
+
+  // vem frågar? betyget sätts av kunden som ägde ärendet
+  if (!arKund){
+    visaVy("vy-laddar");
+    document.querySelector("#vy-laddar .lead").textContent =
+      "Betyget sätts av kunden som ägde ärendet. Du är inloggad som verkstad.";
+    return;
+  }
+
+  // ärendet
+  const c = await sb.from("case_").select("description,diagnosis,status").eq("id", arendeId).single();
+  if (c.error){ document.querySelector("#vy-laddar .lead").textContent = "Kunde inte hämta ärendet: " + c.error.message; return; }
+
+  if (c.data.status !== "completed"){
+    document.querySelector("#vy-laddar .lead").textContent = "Ärendet är inte avslutat än.";
+    return;
+  }
+
+  document.getElementById("sammanfattning").textContent =
+    "”" + c.data.description + "”" + (c.data.diagnosis ? " — " + c.data.diagnosis : "");
+
+  document.getElementById("app-rubrik").textContent = t("app.rating.heading", "Hjälp oss bli bättre");
+  document.getElementById("app-intro").textContent = t("app.rating.intro", "Vi kan alltid bli bättre.");
+  document.getElementById("lab-clarity").textContent = t("app.rating.clarity", "Förstod du vad som var fel och vad det skulle kosta?");
+  document.getElementById("lab-speed").textContent = t("app.rating.speed", "Fick du svar så snabbt du behövde?");
+  document.getElementById("lab-trust").textContent = t("app.rating.trust", "Kändes det tryggt hela vägen?");
+  document.getElementById("lab-overall").textContent = t("app.rating.overall", "Vad tycker du om appen i helhet?");
+  document.getElementById("lab-appkom").textContent = t("app.rating.comment", "Vad skulle vi göra bättre?");
+
+  document.querySelectorAll(".betyg").forEach(d => { d.innerHTML = stjarnor(d.getAttribute("data-namn")); });
+  visaVy("vy-betyg");
+}
+
+async function skicka(){
+  const knapp = document.getElementById("skicka");
+  knapp.disabled = true;
+  knapp.textContent = "Skickar…";
+
+  const r1 = await sb.rpc("spara_verkstadsbetyg", {
+    p_case: arendeId,
+    p_speed: varde("speed"),
+    p_professionalism: varde("professionalism"),
+    p_manner: varde("manner"),
+    p_comment: document.getElementById("w_kommentar").value.trim() || null
+  });
+
+  if (r1.error){
+    knapp.disabled = false; knapp.textContent = "Skicka betygen";
+    return visa("betyg-msg", "Kunde inte spara betyget på verkstaden: " + r1.error.message, "err");
+  }
+
+  const r2 = await sb.rpc("spara_appbetyg", {
+    p_case: arendeId,
+    p_clarity: varde("clarity"),
+    p_speed: varde("app_speed"),
+    p_trust: varde("trust"),
+    p_overall: varde("overall"),
+    p_comment: document.getElementById("a_kommentar").value.trim() || null
+  });
+
+  if (r2.error){
+    knapp.disabled = false; knapp.textContent = "Skicka betygen";
+    return visa("betyg-msg",
+      "Betyget på verkstaden sparades, men svaren om appen gick inte igenom: " + r2.error.message, "err");
+  }
+
+  document.getElementById("tack-text").textContent =
+    t("app.rating.thanks", "Tack — det är så här vi blir bättre.");
+  visaVy("vy-klart");
+}
+
+document.getElementById("skicka").addEventListener("click", skicka);
+document.getElementById("tillbaka").addEventListener("click", () => { location.href = "app.html"; });
+document.getElementById("tillbaka2").addEventListener("click", () => { location.href = "app.html"; });
+
+start();
+</script>
+
+</body>
+</html>
