@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExpressFix — verkstad</title>
+<style>
+  :root{
+    --svart:#141414;
+    --rod:#C0271E;
+    --gul:#F2B40B;
+    --gra:#6B6B6B;
+    --ljus:#F5F5F3;
+    --linje:#E2E2DE;
+    --r-sm:10px; --r-md:16px; --r-pill:999px;
+    --skugga-1:0 1px 2px rgba(20,20,20,.06), 0 2px 8px rgba(20,20,20,.05);
+    --skugga-2:0 2px 4px rgba(20,20,20,.07), 0 8px 24px rgba(20,20,20,.08);
+    --ring:0 0 0 4px rgba(242,180,11,.28);
+    --font:-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:var(--font);
+    color:var(--svart);
+    background:
+      radial-gradient(900px 420px at 92% -6%, rgba(242,180,11,.09), transparent 60%),
+      radial-gradient(760px 380px at -6% 8%, rgba(192,39,30,.05), transparent 58%),
+      #fff;
+    line-height:1.55;
+    font-size:16px;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* Logotyp och bakgrundsmotiv */
+  header .in{align-items:center}
+  .mark{height:38px;width:auto;display:block}
+  .brand{position:relative;z-index:2}
+  .bgcar{
+    position:absolute;right:-10px;top:40%;transform:translateY(-50%);
+    height:150%;max-height:220px;width:auto;pointer-events:none;z-index:1;
+  }
+  header .in,header .wrap{position:relative;z-index:3}
+  @media(max-width:720px){ .bgcar{display:none} }
+
+  .wrap{max-width:620px;margin:0 auto;padding:26px 20px 60px}
+  header{
+    color:#fff;padding:24px 0 22px;margin-bottom:26px;position:relative;overflow:hidden;
+    background:
+      radial-gradient(520px 200px at 84% 0%, rgba(242,180,11,.16), transparent 62%),
+      radial-gradient(420px 200px at 2% 100%, rgba(192,39,30,.18), transparent 60%),
+      linear-gradient(168deg,#1B1B1B,#141414 60%,#101010);
+    border-bottom:1px solid rgba(242,180,11,.2);
+  }
+  header .in{max-width:620px;margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .logo{
+    background:linear-gradient(180deg,#FFD24A,var(--gul));color:var(--svart);
+    font-weight:800;font-size:13px;letter-spacing:.13em;padding:7px 13px;
+    border-radius:var(--r-pill);box-shadow:0 4px 12px rgba(242,180,11,.32), inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  header a{color:#C9C9C6;font-size:13px;text-decoration:none}
+  h1{font-size:22px;margin:0 0 6px}
+  h2{font-size:16px;color:var(--rod);margin:26px 0 10px}
+  p.lead{color:var(--gra);margin:0 0 20px}
+  label{display:block;font-weight:bold;font-size:13.5px;margin:14px 0 5px}
+  input,select,textarea{
+    width:100%;padding:13px 14px;border:1.5px solid var(--linje);border-radius:var(--r-sm);
+    font-family:inherit;font-size:15.5px;background:#fff;
+    transition:border-color .18s ease, box-shadow .2s ease;
+  }
+  input:hover,select:hover,textarea:hover{border-color:#CFCFC9}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gul);box-shadow:var(--ring)}
+  textarea{min-height:84px;resize:vertical}
+  .btn{
+    display:block;width:100%;border:0;cursor:pointer;font-family:inherit;font-weight:700;
+    font-size:16px;padding:15px;margin-top:20px;border-radius:var(--r-pill);
+    background:linear-gradient(180deg,#FFD24A,var(--gul));color:var(--svart);
+    box-shadow:0 4px 14px rgba(242,180,11,.32), inset 0 1px 0 rgba(255,255,255,.5);
+    transition:transform .18s ease, box-shadow .22s ease, background .2s ease;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(242,180,11,.4), inset 0 1px 0 rgba(255,255,255,.55)}
+  .btn:active{transform:translateY(1px) scale(.995)}
+  .btn:focus-visible{outline:none;box-shadow:var(--ring)}
+  .btn-sek{
+    background:linear-gradient(180deg,#fff,var(--ljus));border:1.5px solid var(--linje);
+    color:var(--svart);margin-top:10px;box-shadow:var(--skugga-1);
+  }
+  .btn-sek:hover{background:linear-gradient(180deg,#fff,#EFEFEC);border-color:var(--svart)}
+  .msg{padding:14px 16px;margin:18px 0 0;font-size:14.5px;display:none;word-break:break-word;
+       border-radius:var(--r-sm);box-shadow:var(--skugga-1)}
+  .msg.ok{display:block;background:linear-gradient(180deg,#EDF6F0,#E4F1E9);border:1px solid #BFDCC9;border-left:4px solid #2E7D4F}
+  .msg.err{display:block;background:linear-gradient(180deg,#FDEFED,#FBE6E3);border:1px solid #EFC9C4;border-left:4px solid var(--rod)}
+  .kort{
+    border:1px solid var(--linje);border-radius:var(--r-md);padding:18px;margin:0 0 14px;cursor:pointer;
+    background:linear-gradient(180deg,#fff,var(--ljus));box-shadow:var(--skugga-1);
+    transition:transform .2s ease, box-shadow .22s ease, border-color .2s ease;
+  }
+  .kort:hover{transform:translateY(-2px);box-shadow:var(--skugga-2)}
+  .kort.oppen:hover{border-color:var(--gul)}
+  .kort .rad{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--gra);margin-top:8px}
+  .bricka{
+    display:inline-block;font-size:12px;font-weight:700;padding:4px 12px;
+    background:var(--ljus);border:1px solid var(--linje);border-radius:var(--r-pill);
+  }
+  .bricka.gul{background:linear-gradient(180deg,#FFD24A,var(--gul));border-color:var(--gul);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+  .kryss{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px 14px;
+         background:var(--ljus);border:1px solid var(--linje);border-radius:var(--r-sm)}
+  .kryss input{width:auto;accent-color:var(--rod)}
+  .kryss label{margin:0;font-weight:400}
+  .katgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .katgrid label{font-weight:400;margin:0;display:flex;align-items:center;gap:9px;font-size:14.5px;
+                 padding:10px 12px;background:linear-gradient(180deg,#fff,var(--ljus));
+                 border:1px solid var(--linje);border-radius:var(--r-sm);box-shadow:var(--skugga-1)}
+  .katgrid input{width:auto;accent-color:var(--rod)}
+  .marknad{
+    margin:0 0 14px;padding:18px 20px;border-radius:var(--r-md);color:#EDEDEA;
+    background:linear-gradient(168deg,#1E1E1E,#141414 70%);
+    border:1px solid rgba(242,180,11,.28);
+    box-shadow:var(--skugga-2);
+  }
+  .marknad .rubrik{font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--gul);opacity:.9}
+  .marknad .belopp{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:4px 0 3px;color:#fff}
+  .marknad .vad{font-size:14px;color:#C9C9C6}
+  .marknad .not{font-size:13px;color:#A9A9A6;margin-top:9px;max-width:52ch}
+  .marknad .kalla{font-size:12px;color:#8E8E8B;margin-top:7px}
+  .tom{color:var(--gra);font-size:14.5px}
+  .dold{display:none}
+  .fot{margin-top:34px;padding-top:16px;border-top:1px solid var(--linje);font-size:12.5px;color:var(--gra)}
+  .ver{margin-top:10px;font-size:11.5px;color:#9A9A96}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="in">
+    <span class="brand"><svg class="mark" style="height:30px" viewBox="0 0 200 44" role="img" aria-label="ExpressFix">
+        <defs>
+          <linearGradient id="mg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFD24A"/><stop offset="1" stop-color="#F2B40B"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="4" width="36" height="36" rx="10" fill="url(#mg)"/>
+        <path d="M30 4 l6 0 -6 0z" fill="none"/>
+        <text x="18" y="30" text-anchor="middle" font-family="Arial,Helvetica,sans-serif"
+              font-size="21" font-weight="800" fill="#141414">E</text>
+        <path d="M9 17 h13 M9 22 h9 M9 27 h12" stroke="#141414" stroke-width="2.6"
+              stroke-linecap="round" opacity=".9"/>
+        <text x="46" y="29" font-family="Arial,Helvetica,sans-serif" font-size="17"
+              font-weight="800" letter-spacing="1.6" fill="#F2B40B">EXPRESSFIX</text>
+      </svg></span>
+    <svg class="bgcar" viewBox="0 0 340 160" aria-hidden="true">
+        <g fill="none" stroke="#F2B40B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".20">
+          <!-- kilformad kaross, låg och lång -->
+          <path d="M18 112 L120 88 L236 84 L300 96 L306 112 L40 118 Z"/>
+          <!-- kupé, en enda sluten välvning -->
+          <path d="M96 92 L132 58 L206 56 L236 86"/>
+          <!-- linje genom karossen -->
+          <path d="M40 106 L298 100"/>
+          <!-- hjul, små och inbäddade -->
+          <path d="M74 118 a12 12 0 0 0 24 0"/>
+          <path d="M232 116 a12 12 0 0 0 24 0"/>
+          <!-- aktern -->
+          <path d="M300 96 L318 90 L318 112 L306 112"/>
+        </g>
+        <g fill="none" stroke="#C0271E" stroke-width="2.6" stroke-linecap="round" opacity=".28">
+          <!-- främre ljusrand -->
+          <path d="M20 108 L34 106"/>
+          <!-- bakre ljusrand -->
+          <path d="M296 104 L312 102"/>
+        </g>
+        <g fill="none" stroke="#F2B40B" stroke-width="2" stroke-linecap="round" opacity=".14">
+          <!-- fartstreck -->
+          <path d="M2 96 h30 M0 106 h22 M6 116 h28"/>
+        </g>
+      </svg>
+    <a href="index.html">Till startsidan</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section id="vy-inlogg">
+    <h1>Verkstad</h1>
+    <p class="lead">Logga in för att se ärenden i ditt område.</p>
+
+    <label for="epost">E-post</label>
+    <input id="epost" type="email" autocomplete="email" placeholder="verkstad@exempel.se">
+
+    <label for="losen">Lösenord</label>
+    <input id="losen" type="password" autocomplete="current-password" placeholder="Ditt lösenord">
+
+    
+    <button class="btn" id="knapp-in">Logga in</button>
+    <button class="btn btn-sek" id="till-ny">Skapa konto i stället</button>
+
+    <div class="msg" id="inlogg-msg"></div>
+    <div class="fot">ExpressFix förmedlar kontakt mellan kund och verkstad. Jobbet, garantin och allt som kan gå fel står verkstaden för.<br><a href="villkor.html">Villkor</a> · <a href="integritet.html">Integritet</a> · <a href="policy.html">Policy</a></div>
+    <div class="ver" id="ver">version: laddas…</div>
+  </section>
+
+  <section id="vy-ny" class="dold">
+    <h1>Skapa konto</h1>
+    <p class="lead">Kontot behövs för att du ska kunna ta emot ärenden.</p>
+
+    <label for="ny_epost">E-post</label>
+    <input id="ny_epost" type="email" autocomplete="email" placeholder="verkstad@exempel.se">
+
+    <label for="ny_losen">Lösenord</label>
+    <input id="ny_losen" type="password" autocomplete="new-password" placeholder="Minst 8 tecken">
+
+    <label for="ny_losen2">Upprepa lösenordet</label>
+    <input id="ny_losen2" type="password" autocomplete="new-password" placeholder="Samma igen">
+
+    <div class="kryss"><input type="checkbox" id="godkann_ny"><label for="godkann_ny">Jag har läst och godkänner <a href="villkor.html" target="_blank">villkoren</a></label></div>
+
+    <button class="btn" id="knapp-ny">Skapa konto</button>
+    <button class="btn btn-sek" id="till-in">Tillbaka till inloggning</button>
+
+    <div class="msg" id="ny-msg"></div>
+  </section>
+
+  <section id="vy-setup" class="dold">
+    <h1>Din verkstad</h1>
+    <p class="lead">Kontot är inte kopplat till någon verkstad än. Skapa den här.</p>
+
+    <div class="msg" id="setup-msg"></div>
+
+    <label for="v_namn">Verkstadens namn</label>
+    <input id="v_namn" placeholder="Rolfs verkstad">
+
+    <label for="v_org">Organisationsnummer</label>
+    <input id="v_org" placeholder="556123-4567">
+
+    <label for="v_adress">Adress</label>
+    <input id="v_adress" placeholder="Verkstadsvägen 1">
+
+    <label for="v_postnr">Postnummer</label>
+    <input id="v_postnr" placeholder="302 41">
+
+    <label for="v_stad">Ort</label>
+    <input id="v_stad" placeholder="Halmstad">
+
+    <label for="v_land">Land</label>
+    <select id="v_land"><option value="SE">Sverige</option></select>
+
+    <label>Vad tar du emot?</label>
+    <div class="katgrid" id="v_kat"></div>
+
+    <button class="btn" id="skapaVerkstad">Skapa verkstaden</button>
+
+    <button class="btn btn-sek" id="knapp-ut2">Logga ut</button>
+  </section>
+
+  <section id="vy-verkstad" class="dold">
+    <h1 id="rubrik">Verkstaden</h1>
+    <p class="lead" id="underrubrik"></p>
+
+    <div id="vk-msg" class="msg"></div>
+    <div id="falt"></div>
+
+    <button class="btn btn-sek" id="knapp-ut">Logga ut</button>
+
+    <h2>Ärenden i ditt område</h2>
+    <div id="lista"><p class="tom">Inga ärenden än.</p></div>
+  </section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const VERSION = "version: v15";
+document.getElementById("ver").textContent = "version: " + VERSION;
+
+const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
+const SB_NYCKEL = "sb_publishable_rQFIITm9XsaWk7rBOwd0Ow_CABgK5J5";
+const sb = supabase.createClient(SB_URL, SB_NYCKEL);
+
+let anvandare = null;
+let texter = {};
+let kategorier = [];
+let valtArende = null;
+let minVerkstad = null;
+
+function visa(id, text, typ){
+  const b = document.getElementById(id);
+  b.className = "msg " + (typ || "ok");
+  b.textContent = text;
+}
+function dolj(id){ document.getElementById(id).className = "msg"; }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+function t(nyckel, fallback){ return texter[nyckel] || fallback; }
+function statusText(s){ return t("case.status." + s, s); }
+function sakerhetsText(s){ return t("safety." + s + ".label", s); }
+function falt(html){ document.getElementById("falt").innerHTML = html; }
+function rensa(){ document.getElementById("falt").innerHTML = ""; }
+function katNamn(id){
+  const k = kategorier.find(x => x.id === id);
+  if (!k) return "—";
+  return t("category." + k.slug + ".name", k.slug.split(".").slice(-1)[0]);
+}
+function visaVy(vy){
+  ["vy-inlogg", "vy-ny", "vy-setup", "vy-verkstad"].forEach(id => {
+    document.getElementById(id).classList.toggle("dold", id !== vy);
+  });
+}
+
+/* ---------- inloggning ---------- */
+
+async function loggaIn(){
+  dolj("inlogg-msg");
+  const epost = document.getElementById("epost").value.trim();
+  const losen = document.getElementById("losen").value;
+  if (!epost || !losen) return visa("inlogg-msg", "Fyll i e-post och lösenord.", "err");
+
+  const { data, error } = await sb.auth.signInWithPassword({ email: epost, password: losen });
+  if (error) return visa("inlogg-msg", "Kunde inte logga in: " + error.message, "err");
+  anvandare = data.user;
+
+  await hamtaTexter();
+  await hamtaKategorier();
+
+  // skapa profilen om den saknas — samma sak som kundsidan gör
+  await sakerstallProfil();
+
+  const v = await sb.from("workshop_member").select("workshop_id").eq("profile_id", anvandare.id);
+  if (v.error) return visa("inlogg-msg", "Kunde inte läsa verkstadstillhörighet: " + v.error.message, "err");
+
+  if (!v.data || !v.data.length){
+    visa("inlogg-msg", "Inloggad som " + (anvandare.email || "okänd") + ". Ingen verkstad kopplad än.", "ok");
+    await visaSetup();
+    return;
+  }
+
+  minVerkstad = v.data[0].workshop_id;
+  visa("inlogg-msg", "Inloggad som " + (anvandare.email || "okänd"), "ok");
+  await oppnaVy();
+}
+
+
+async function skapaKonto(){
+  dolj("ny-msg");
+  const epost = document.getElementById("ny_epost").value.trim();
+  const losen = document.getElementById("ny_losen").value;
+  const losen2 = document.getElementById("ny_losen2").value;
+
+  if (!epost || !losen) return visa("ny-msg", "Fyll i e-post och lösenord.", "err");
+  if (losen.length < 8) return visa("ny-msg", "Lösenordet behöver vara minst 8 tecken.", "err");
+  if (losen !== losen2) return visa("ny-msg", "Lösenorden stämmer inte med varandra.", "err");
+  if (!document.getElementById("godkann_ny").checked)
+    return visa("ny-msg", "Kryssa i att du godkänner villkoren.", "err");
+
+  const { data, error } = await sb.auth.signUp({ email: epost, password: losen });
+  if (error) return visa("ny-msg", "Kunde inte skapa kontot: " + error.message, "err");
+  if (!data.session) return visa("ny-msg",
+    "Kontot skapades. Bekräfta din e-post via länken vi skickat, och logga sedan in.", "ok");
+
+  anvandare = data.user;
+  await hamtaTexter();
+  await hamtaKategorier();
+  await sakerstallProfil();
+
+  const v = await sb.from("workshop_member").select("workshop_id").eq("profile_id", anvandare.id);
+  if (v.data && v.data.length){ minVerkstad = v.data[0].workshop_id; await oppnaVy(); return; }
+
+  visaVy("vy-setup");
+}
+
+async function sakerstallProfil(){
+  const r = await sb.from("profile").select("id,role").eq("id", anvandare.id);
+  if (!r.error && r.data && r.data.length === 0){
+    const ins = await sb.from("profile").insert({ id: anvandare.id, role: "workshop_member", country_code: "SE",
+      terms_accepted_at: document.getElementById("godkann_ny").checked ? new Date().toISOString() : null });
+    if (ins.error){
+      if (!anvandare.email_confirmed_at){
+        visa("inlogg-msg", "Bekräfta din e-post först — vi har skickat en länk till " +
+          (anvandare.email || "din adress") + ". Kolla inkorgen och även skräpposten.", "err");
+        return false;
+      }
+      console.warn("Profilen kunde inte skapas:", ins.error.message);
+    }
+  }
+}
+
+/* ---------- setup: skapa verkstaden inifrån appen ---------- */
+
+async function visaSetup(){
+  visaVy("vy-setup");
+  document.getElementById("v_namn").value = "";
+  document.getElementById("v_org").value = "";
+  document.getElementById("v_adress").value = "";
+  document.getElementById("v_postnr").value = "";
+  document.getElementById("v_stad").value = "";
+
+  const g = document.getElementById("v_kat");
+  if (!g.children.length){
+    g.innerHTML = kategorier.map(k =>
+      '<label><input type="checkbox" value="' + k.id + '">' +
+      esc(t("category." + k.slug + ".name", k.slug.split(".").slice(-1)[0])) + '</label>'
+    ).join("");
+  }
+}
+
+/* Verkstadens adress blir koordinater. Den som skapar kontot
+   behöver aldrig se latitud och longitud. */
+async function slaUppAdress(adress){
+  try {
+    const svar = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
+      encodeURIComponent(adress + ", Sverige"));
+    const data = await svar.json();
+    if (data && data.length){
+      return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+    }
+  } catch(e){ /* tyst: verkstaden skapas ändå, utan position */ }
+  return { lat: null, lng: null };
+}
+
+async function skapaVerkstad(){
+  dolj("setup-msg");
+  const namn = document.getElementById("v_namn").value.trim();
+  if (namn.length < 2) return visa("setup-msg", "Skriv verkstadens namn.", "err");
+
+  const gat = document.getElementById("v_adress").value.trim();
+  const postnr = document.getElementById("v_postnr").value.trim();
+  const stad = document.getElementById("v_stad").value.trim();
+  if (!postnr || !stad) return visa("setup-msg", "Fyll i postnummer och ort — det är så vi hittar verkstaden.", "err");
+
+  const adress = [gat, postnr, stad].filter(Boolean).join(", ");
+  const pos = await slaUppAdress(adress);
+
+  const ins = await sb.from("workshop").insert({
+    name: namn,
+    org_number: document.getElementById("v_org").value.trim() || null,
+    address: adress,
+    lat: pos.lat,
+    lng: pos.lng,
+    country_code: document.getElementById("v_land").value
+  }).select("id").single();
+  if (ins.error) return visa("setup-msg", "Kunde inte skapa verkstaden: " + ins.error.message, "err");
+  const wId = ins.data.id;
+
+  const med = await sb.from("workshop_member").insert({
+    workshop_id: wId, profile_id: anvandare.id, is_owner: true
+  });
+  if (med.error) return visa("setup-msg", "Verkstaden skapades men kopplingen misslyckades: " + med.error.message, "err");
+
+  const valda = Array.from(document.querySelectorAll("#v_kat input:checked")).map(c => c.value);
+  if (valda.length){
+    const kat = await sb.from("workshop_category").insert(valda.map(id => ({ workshop_id: wId, category_id: id })));
+    if (kat.error) return visa("setup-msg", "Verkstaden skapades men kategorierna misslyckades: " + kat.error.message, "err");
+  }
+
+  const r = await sb.from("profile").update({ role: "workshop_member" }).eq("id", anvandare.id);
+  if (r.error) console.warn("Rollen kunde inte ändras:", r.error.message);
+
+  minVerkstad = wId;
+  await oppnaVy();
+}
+
+/* ---------- data ---------- */
+
+async function hamtaTexter(){
+  const r = await sb.from("translation").select("key,value").eq("locale", "sv-SE");
+  texter = {};
+  if (r.data) r.data.forEach(x => { texter[x.key] = x.value; });
+}
+
+async function hamtaKategorier(){
+  const r = await sb.from("category").select("id,slug").eq("is_vertical", false).order("slug");
+  kategorier = r.data || [];
+}
+
+async function oppnaVy(){
+  visaVy("vy-verkstad");
+
+  const w = await sb.from("workshop").select("name,address").eq("id", minVerkstad).single();
+  document.getElementById("rubrik").textContent = (w.data && w.data.name) || "Verkstaden";
+  document.getElementById("underrubrik").textContent = (w.data && w.data.address)
+    ? w.data.address : "Ärenden som matchar dina kategorier.";
+
+  await lasArenden();
+  rensa();
+}
+
+async function lasArenden(){
+  const lista = document.getElementById("lista");
+  const { data, error } = await sb.from("case_")
+    .select("id,description,status,round,diagnosis,category_id,safety_flag,object_ref,created_at")
+    .order("created_at", { ascending: false });
+
+  if (error){ lista.innerHTML = '<p class="tom">Kunde inte hämta ärenden: ' + esc(error.message) + '</p>'; return; }
+  if (!data.length){ lista.innerHTML = '<p class="tom">Inga ärenden i ditt område just nu.</p>'; return; }
+
+  lista.innerHTML = data.map(a =>
+    '<div class="kort oppen" data-id="' + a.id + '">' +
+      '<strong>' + esc(a.description) + '</strong>' +
+      '<div class="rad"><span>' + esc(katNamn(a.category_id)) + '</span>' +
+        '<span>' + esc(a.object_ref || "utan regnr") + '</span></div>' +
+      '<div class="rad"><span class="bricka' + (a.status === "described" || a.status === "reposted" ? " gul" : "") + '">' +
+        esc(statusText(a.status)) + '</span><span>runda ' + a.round + '</span></div>' +
+      '<div class="rad"><span>Kundens läge</span><span>' + esc(sakerhetsText(a.safety_flag)) + '</span></div>' +
+    '</div>'
+  ).join("");
+
+  lista.querySelectorAll(".kort").forEach(el => {
+    el.addEventListener("click", () => oppnaArende(el.getAttribute("data-id")));
+  });
+}
+
+
+/* Referensrader för ärendets kategori — mekanikern pekar ut felet */
+let referenser = [];
+
+async function hamtaReferenser(kategoriId){
+  const r = await sb.from("price_reference")
+    .select("id,work,low,high,source_name,observed_at")
+    .eq("category_id", kategoriId)
+    .order("low");
+  referenser = r.data || [];
+}
+
+function refVal(){
+  let o = '<option value="">' + esc(t("price.estimate.none", "Ingen referens vald")) + '</option>';
+  referenser.forEach(x => {
+    o += '<option value="' + x.id + '">' +
+      esc(x.work + " — " + x.low + "–" + x.high + " kr") + '</option>';
+  });
+  return o;
+}
+
+
+/* Marknadsläget för det konstaterade felet — ett förslag att förhålla sig till,
+   inte ett krav och inte vårt pris. */
+function marknadsruta(){
+  const vald = document.getElementById("ref") ? document.getElementById("ref").value : "";
+  const r = referenser.find(x => x.id === vald);
+  if (!r) return "";
+  const kr = n => Number(n).toLocaleString("sv-SE");
+  return '<div class="marknad">' +
+    '<div class="rubrik">Marknadsläget för det här felet</div>' +
+    '<div class="belopp">' + kr(r.low) + '–' + kr(r.high) + ' kr</div>' +
+    '<div class="vad">' + esc(r.work) + '</div>' +
+    '<div class="not">Ett förslag att förhålla dig till — inte ett krav. Du sätter ditt pris.</div>' +
+    '<div class="kalla">' + esc(t("price.estimate.source", "Källa")) + ': ' + esc(r.source_name) +
+      ' · ' + esc(t("price.estimate.observed", "hämtat")) + ' ' + esc(r.observed_at) + '</div>' +
+  '</div>';
+}
+
+/* ---------- ärendet ---------- */
+
+async function oppnaArende(id){
+  dolj("vk-msg");
+  rensa();
+
+  const r = await sb.from("case_")
+    .select("id,description,status,round,diagnosis,inspection_fee,category_id,safety_flag,object_ref")
+    .eq("id", id).single();
+  if (r.error){ visa("vk-msg", "Kunde inte hämta ärendet: " + r.error.message, "err"); return; }
+  valtArende = r.data;
+
+  document.getElementById("rubrik").textContent = katNamn(valtArende.category_id);
+  document.getElementById("underrubrik").textContent = valtArende.description;
+
+  const s = valtArende.status;
+
+  if (s === "described" || s === "reposted"){
+    falt(
+      '<p class="lead">Konstatera felet genom en undersökning. Kunden betalar undersökningen — även om han sedan tackar nej till priset.</p>' +
+      kortRad("Kategori", katNamn(valtArende.category_id)) +
+      kortRad("Fordonsuppgifter", valtArende.object_ref || "saknas") +
+      '<label for="avgift">Kostnad för undersökningen (kr)</label>' +
+      '<input id="avgift" type="number" placeholder="850">' +
+      '<button class="btn" id="ta">Ta ärendet till undersökning</button>'
+    );
+    document.getElementById("ta").addEventListener("click", taArende);
+    return;
+  }
+
+  if (s === "inspection_booked"){
+    await hamtaReferenser(valtArende.category_id);
+    const ins = await sb.from("inspection").select("fee,paid,finding").eq("case_id", id);
+    const i = (ins.data && ins.data[0]) || null;
+    falt(
+      '<p class="lead">Undersökningen är bokad. Fyll i vad du hittar — det blir kundens diagnos.</p>' +
+      kortRad("Undersökningsavgift", i && i.fee ? i.fee + " kr" : "ej satt") +
+      '<label for="fel">Konstaterat fel</label>' +
+      '<textarea id="fel" placeholder="Kopplingsstång höger fram, glapp i nedre bussning"></textarea>' +
+      '<label for="ref">' + esc(t("price.estimate.pick", "Vilket fel har du konstaterat?")) + '</label>' +
+      '<select id="ref">' + refVal() + '</select>' +
+      '<div class="kryss"><input type="checkbox" id="betald"><label for="betald">Kunden har betalat undersökningen</label></div>' +
+      '<button class="btn" id="klar">Undersökningen klar</button>'
+    );
+    document.getElementById("klar").addEventListener("click", klarmarkera);
+    return;
+  }
+
+  if (s === "inspected" || s === "offered"){
+    await hamtaReferenser(valtArende.category_id);
+    const off = await sb.from("offer").select("id,round,amount,uses_own_part,part_note,reason,status").eq("case_id", id).eq("round", valtArende.round);
+    const o = (off.data && off.data[0]) || null;
+    falt(
+      '<p class="lead">Felet är konstaterat. Lämna din offert på jobbet.</p>' +
+      kortRad("Konstaterat fel", valtArende.diagnosis || "—") +
+      marknadsruta() +
+      '<label for="belopp">Pris på åtgärden (kr)</label>' +
+      '<input id="belopp" type="number" value="' + (o ? o.amount : "") + '" placeholder="2800">' +
+      '<div class="kryss"><input type="checkbox" id="eget"><label for="eget">Jag löser det med en del jag redan har</label></div>' +
+      '<div id="del-falt" class="dold">' +
+      '<label for="delnr">Vilken del (visas för kunden)</label>' +
+      '<input id="delnr" placeholder="T.ex. begagnat däck 205/55 R16">' +
+      '<label for="skick">Delens skick</label>' +
+      '<select id="skick">' +
+        '<option value="used">' + esc(t("offer.part.used", "Begagnad del")) + '</option>' +
+        '<option value="refurbished">' + esc(t("offer.part.refurbished", "Renoverad del")) + '</option>' +
+        '<option value="new">' + esc(t("offer.part.new", "Ny del")) + '</option>' +
+        '<option value="na">' + esc(t("offer.part.na", "Ingen del ingår")) + '</option>' +
+      '</select>' +
+      '</div>' +
+      '<label for="orkak">Varför kan du gå lägre? (frivilligt men kunden litar mer på priset då)</label>' +
+      '<input id="orkak" placeholder="Frivilligt — t.ex. jag har delen hemma">' +
+      '<label for="nar">När kan du göra jobbet?</label>' +
+      '<input id="nar" type="datetime-local">' +
+      '<button class="btn" id="skickaOffert">Lämna prisförslag</button>'
+    );
+    document.getElementById("skickaOffert").addEventListener("click", lamnaOffert);
+
+    const eget = document.getElementById("eget");
+    const delfalt = document.getElementById("del-falt");
+    const visaDelfalt = () => delfalt.classList.toggle("dold", !eget.checked);
+    eget.addEventListener("change", visaDelfalt);
+    visaDelfalt();
+
+    return;
+  }
+
+  if (s === "accepted" || s === "in_progress"){
+    falt(
+      '<p class="lead">Jobbet pågår. Har något tillkommit som kunden inte känner till, säg det här — han godkänner innan arbetet fortsätter.</p>' +
+      kortRad("Konstaterat fel", valtArende.diagnosis || "—") +
+      '<label for="tillkom">Vad har tillkommit?</label>' +
+      '<textarea id="tillkom" placeholder="Bussningen på andra sidan är också sliten"></textarea>' +
+      '<label for="nyttBelopp">Nytt pris för hela jobbet (kr)</label>' +
+      '<input id="nyttBelopp" type="number" placeholder="2700">' +
+      '<button class="btn" id="begarAndring">Begär ändring hos kunden</button>' +
+      '<button class="btn btn-sek" id="slutfor">Jobbet är klart</button>'
+    );
+    document.getElementById("begarAndring").addEventListener("click", begarAndring);
+    document.getElementById("slutfor").addEventListener("click", slutforJobbet);
+    return;
+  }
+
+  if (s === "change_pending"){
+    falt(
+      '<p class="lead">Väntar på att kunden godkänner ändringen. Arbetet fortsätter först då.</p>' +
+      kortRad("Konstaterat fel", valtArende.diagnosis || "—")
+    );
+    visaAndring(valtArende.id);
+    return;
+  }
+
+  if (s === "completed"){
+    falt('<p class="lead">Jobbet är avslutat. Kunden får en fråga om betyg.</p>' +
+      kortRad("Konstaterat fel", valtArende.diagnosis || "—"));
+    return;
+  }
+
+  falt('<p class="lead">Ärendet är i läget ' + esc(statusText(s)) + ' och väntar på kunden.</p>' +
+    kortRad("Konstaterat fel", valtArende.diagnosis || "—"));
+}
+
+function kortRad(etikett, varde){
+  return '<div class="kort" style="cursor:default"><div class="rad" style="margin:0"><span>' + esc(etikett) + '</span><span>' + esc(varde) + '</span></div></div>';
+}
+
+async function taArende(){
+  dolj("vk-msg");
+  const avgift = parseFloat(document.getElementById("avgift").value) || null;
+
+  const ins = await sb.from("inspection").insert({
+    case_id: valtArende.id, workshop_id: minVerkstad, fee: avgift, scheduled_at: new Date().toISOString()
+  });
+  if (ins.error) return visa("vk-msg", "Kunde inte skapa undersökningen: " + ins.error.message, "err");
+
+  const u = await sb.from("case_").update({ inspection_fee: avgift }).eq("id", valtArende.id);
+  if (u.error) console.warn("Avgiften kunde inte sättas:", u.error.message);
+
+  const r = await sb.rpc("transition_case", {
+    p_case_id: valtArende.id, p_to: "inspection_booked", p_actor: anvandare.id, p_payload: null
+  });
+  if (r.error) return visa("vk-msg", "Kunde inte flytta ärendet: " + r.error.message, "err");
+
+  visa("vk-msg", "Ärendet är ditt. Fyll i vad du hittar när du undersökt bilen.", "ok");
+  await lasArenden();
+  oppnaArende(valtArende.id);
+}
+
+async function klarmarkera(){
+  dolj("vk-msg");
+  const fel = document.getElementById("fel").value.trim();
+  if (fel.length < 3) return visa("vk-msg", "Skriv vad du konstaterat.", "err");
+  const betald = document.getElementById("betald").checked;
+
+  const refVald = document.getElementById("ref") ? document.getElementById("ref").value : "";
+
+  const ins = await sb.from("inspection")
+    .update({ finding: fel, paid: betald, completed_at: new Date().toISOString(),
+              price_reference_id: refVald || null })
+    .eq("case_id", valtArende.id).eq("workshop_id", minVerkstad)
+    .select("id,finding,price_reference_id");
+
+  if (ins.error) return visa("vk-msg", "Kunde inte spara fyndet: " + ins.error.message, "err");
+  if (!ins.data || !ins.data.length){
+    return visa("vk-msg",
+      "Ingen undersökningsrad hittades för ärendet, så fyndet kunde inte sparas. " +
+      "Ta ärendet till undersökning en gång till.", "err");
+  }
+
+  const cu = await sb.from("case_").update({ diagnosis: fel }).eq("id", valtArende.id)
+    .select("id,diagnosis");
+
+  if (cu.error){
+    return visa("vk-msg", "Fyndet sparades men kunde inte sättas som diagnos: " + cu.error.message, "err");
+  }
+  if (!cu.data || !cu.data.length || cu.data[0].diagnosis !== fel){
+    return visa("vk-msg",
+      "Fyndet sparades på undersökningen men diagnosen fastnade inte på ärendet " +
+      "(RLS tillåter kanske inte uppdateringen). Kontakta admin.", "err");
+  }
+
+  const r = await sb.rpc("transition_case", {
+    p_case_id: valtArende.id, p_to: "inspected", p_actor: anvandare.id, p_payload: null
+  });
+  if (r.error) return visa("vk-msg", "Kunde inte flytta ärendet: " + r.error.message, "err");
+
+  const r2 = await sb.rpc("transition_case", {
+    p_case_id: valtArende.id, p_to: "offered", p_actor: anvandare.id, p_payload: null
+  });
+  if (r2.error) return visa("vk-msg", "Felet sparades men ärendet kunde inte flyttas till offert: " + r2.error.message, "err");
+
+  visa("vk-msg", "Fyndet är sparat. Lämna ett prisförslag.", "ok");
+  await lasArenden();
+  oppnaArende(valtArende.id);
+}
+
+/* Verkstaden avslutar jobbet. Kunden kan också avsluta själv. */
+async function slutforJobbet(){
+  dolj("vk-msg");
+  const r = await sb.rpc("transition_case", {
+    p_case_id: valtArende.id, p_to: "completed", p_actor: anvandare.id, p_payload: null
+  });
+  if (r.error) return visa("vk-msg", "Kunde inte avsluta: " + r.error.message, "err");
+
+  // om kunden redan avslutat står ärendet i completed — det är ok
+  visa("vk-msg", "Jobbet är avslutat. Kunden kan sätta betyg nu.", "ok");
+  await lasArenden();
+  oppnaArende(valtArende.id);
+}
+
+async function lamnaOffert(){
+  dolj("vk-msg");
+  const belopp = parseFloat(document.getElementById("belopp").value);
+  if (!belopp || belopp <= 0) return visa("vk-msg", "Skriv ett pris.", "err");
+
+  const eget = document.getElementById("eget").checked;
+  const nar = document.getElementById("nar").value;
+
+  const ins = await sb.from("offer").insert({
+    case_id: valtArende.id,
+    workshop_id: minVerkstad,
+    round: valtArende.round,
+    amount: belopp,
+    available_at: nar ? new Date(nar).toISOString() : null,
+    uses_own_part: eget,
+    part_note: eget ? (document.getElementById("delnr").value.trim() || null) : null,
+    part_condition: eget ? document.getElementById("skick").value : null,
+    reason: document.getElementById("orkak").value.trim() || null,
+    status: "open"
+  });
+  if (ins.error) return visa("vk-msg", "Kunde inte lämna offerten: " + ins.error.message, "err");
+
+  const cu = await sb.from("case_").update({ status: "offered" }).eq("id", valtArende.id).eq("status", "inspected");
+  if (cu.error) console.warn("Statusmarkeringen kunde inte sättas:", cu.error.message);
+
+  visa("vk-msg", "Prisförslaget är lämnat. Kunden ser det nu.", "ok");
+  await lasArenden();
+  oppnaArende(valtArende.id);
+}
+
+
+/* Ändringsbegäran: jobbet blev större än överenskommet.
+   Kunden godkänner innan arbetet fortsätter. */
+async function begarAndring(){
+  dolj("vk-msg");
+  const vad = document.getElementById("tillkom").value.trim();
+  const nytt = parseFloat(document.getElementById("nyttBelopp").value) || null;
+  if (vad.length < 3) return visa("vk-msg", "Skriv vad som tillkommit.", "err");
+
+  const off = await sb.from("offer").select("id").eq("case_id", valtArende.id).eq("status", "accepted").limit(1);
+  if (off.error || !off.data || !off.data.length){
+    return visa("vk-msg", "Hittar ingen antagen offert att ändra.", "err");
+  }
+
+  const ins = await sb.from("change_request").insert({
+    offer_id: off.data[0].id, what_changed: vad, new_amount: nytt
+  });
+  if (ins.error) return visa("vk-msg", "Kunde inte skapa ändringen: " + ins.error.message, "err");
+
+  const r = await sb.rpc("transition_case", {
+    p_case_id: valtArende.id, p_to: "change_pending", p_actor: anvandare.id, p_payload: null
+  });
+  if (r.error) return visa("vk-msg", "Ändringen sparades men ärendet kunde inte flyttas: " + r.error.message, "err");
+
+  visa("vk-msg", "Ändringen är skickad till kunden.", "ok");
+  await lasArenden();
+  oppnaArende(valtArende.id);
+}
+
+async function visaAndring(caseId){
+  const off = await sb.from("offer").select("id").eq("case_id", caseId).eq("status", "accepted").limit(1);
+  if (off.error || !off.data || !off.data.length) return;
+  const cr = await sb.from("change_request")
+    .select("what_changed,new_amount,approved")
+    .eq("offer_id", off.data[0].id)
+    .order("created_at", { ascending: false }).limit(1);
+  if (cr.error || !cr.data || !cr.data.length) return;
+  const x = cr.data[0];
+  document.getElementById("falt").insertAdjacentHTML("beforeend",
+    '<div class="marknad">' +
+      '<div class="rubrik">Ändring som väntar på kunden</div>' +
+      '<div class="belopp">' + (x.new_amount ? Number(x.new_amount).toLocaleString("sv-SE") + " kr" : "nytt pris ej satt") + '</div>' +
+      '<div class="vad">' + esc(x.what_changed) + '</div>' +
+    '</div>');
+}
+
+/* ---------- start ---------- */
+
+document.getElementById("knapp-in").addEventListener("click", loggaIn);
+document.getElementById("till-ny").addEventListener("click", () => visaVy("vy-ny"));
+document.getElementById("till-in").addEventListener("click", () => visaVy("vy-inlogg"));
+document.getElementById("knapp-ny").addEventListener("click", skapaKonto);
+document.getElementById("skapaVerkstad").addEventListener("click", skapaVerkstad);
+async function loggaUt(){
+  await sb.auth.signOut();
+  anvandare = null; valtArende = null; minVerkstad = null;
+  visaVy("vy-inlogg");
+  dolj("vk-msg"); dolj("setup-msg"); rensa();
+}
+document.getElementById("knapp-ut").addEventListener("click", loggaUt);
+document.getElementById("knapp-ut2").addEventListener("click", loggaUt);
+</script>
+
+</body>
+</html>
