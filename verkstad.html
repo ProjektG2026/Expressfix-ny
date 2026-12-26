@@ -267,7 +267,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "version: v15";
+const VERSION = "version: v16";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -517,9 +517,66 @@ async function hamtaReferenser(kategoriId){
   referenser = r.data || [];
 }
 
-function refVal(){
-  let o = '<option value="">' + esc(t("price.estimate.none", "Ingen referens vald")) + '</option>';
+/* Förslagsmaskinen: diagnostexten matchas mot referensraderna.
+   Verkstaden skriver sitt fynd — appen pekar ut den mest sannolika
+   referensen. Han behöver bara bekräfta. */
+const ORD = [
+  [["belägg"],                    ["belägg"]],
+  [["skiva","skivor"],            ["skivor"]],
+  [["bromsok","ok"],              ["bromsok"]],
+  [["bromsvätska"],               ["bromsvätska"]],
+  [["hjullager"],                 ["hjullager"]],
+  [["stötdämpare","fjäderben"],   ["stötdämpare","fjäderben"]],
+  [["fjäder"],                    ["fjäder"]],
+  [["fjäderbenslagring"],         ["fjäderbenslagring"]],
+  [["spindelled","kulled"],       ["spindelled"]],
+  [["styrled"],                   ["styrled"]],
+  [["länkarm","bussning"],        ["länkarm"]],
+  [["krängningshämmare","stabilisatorstag"], ["stabilisatorstag"]],
+  [["kamrem"],                    ["kamrem"]],
+  [["koppling"],                  ["koppling"]],
+  [["turbo"],                     ["turbo"]],
+  [["generator"],                 ["generator"]],
+  [["startmotor"],                ["startmotor"]],
+  [["lambdasond"],                ["lambdasond"]],
+  [["egr"],                       ["egr"]],
+  [["batteri"],                   ["batteri"]],
+  [["däck","punktering"],         ["hjullager","däck"]]
+];
+
+/* Poängsätter varje referensrad mot diagnostexten. */
+function passaText(diagnos){
+  const d = (diagnos || "").toLowerCase();
+  if (d.length < 3) return [];
+  return referenser
+    .map(r => {
+      const nyckel = (r.work || "").toLowerCase();
+      let poang = 0;
+      ORD.forEach(([iDiagnos, iReferens]) => {
+        if (iDiagnos.some(w => d.includes(w)) && iReferens.some(w => nyckel.includes(w))) poang += 3;
+      });
+      if (nyckel.split(/[ ,]+/).some(w => w.length > 3 && d.includes(w))) poang += 2;
+      return { r, poang };
+    })
+    .filter(x => x.poang > 0)
+    .sort((a, b) => b.poang - a.poang);
+}
+
+function refVal(diagnos){
+  const traffar = passaText(diagnos);
+  let o = '<option value="">' +
+    (traffar.length
+      ? esc(t("price.estimate.none", "Ingen referens vald — kunden får inget intervall"))
+      : esc(t("price.estimate.none", "Ingen referens vald"))) + '</option>';
+  const sedda = new Set();
+  traffar.forEach(x => {
+    if (sedda.has(x.r.id)) return;
+    sedda.add(x.r.id);
+    o += '<option value="' + x.r.id + '" selected>' +
+      esc(x.r.work + " — " + x.r.low + "–" + x.r.high + " kr") + '</option>';
+  });
   referenser.forEach(x => {
+    if (sedda.has(x.id)) return;
     o += '<option value="' + x.id + '">' +
       esc(x.work + " — " + x.low + "–" + x.high + " kr") + '</option>';
   });
@@ -584,11 +641,22 @@ async function oppnaArende(id){
       '<label for="fel">Konstaterat fel</label>' +
       '<textarea id="fel" placeholder="Kopplingsstång höger fram, glapp i nedre bussning"></textarea>' +
       '<label for="ref">' + esc(t("price.estimate.pick", "Vilket fel har du konstaterat?")) + '</label>' +
-      '<select id="ref">' + refVal() + '</select>' +
+      '<select id="ref">' + refVal(document.getElementById("fel") ? document.getElementById("fel").value : "") + '</select>' +
       '<div class="kryss"><input type="checkbox" id="betald"><label for="betald">Kunden har betalat undersökningen</label></div>' +
       '<button class="btn" id="klar">Undersökningen klar</button>'
     );
     document.getElementById("klar").addEventListener("click", klarmarkera);
+
+    // skriv fyndet → listan föreslår rätt referens och rutan visar intervallet
+    const felFalt = document.getElementById("fel");
+    if (felFalt){
+      felFalt.addEventListener("input", () => {
+        const valdNu = document.getElementById("ref").value;
+        document.getElementById("ref").innerHTML = refVal(felFalt.value);
+        const ny = document.getElementById("ref").value;
+        if (ny && !valdNu) visMarknad();
+      });
+    }
     return;
   }
 
