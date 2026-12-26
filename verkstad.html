@@ -279,7 +279,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "version: v25";
+const VERSION = "version: v26";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -685,6 +685,7 @@ async function oppnaArende(id){
   }
 
   if (s === "inspection_booked"){
+    dolj("vk-msg");
     await hamtaReferenser(valtArende.category_id);
     const ins = await sb.from("inspection").select("fee,paid,finding").eq("case_id", id);
     const i = (ins.data && ins.data[0]) || null;
