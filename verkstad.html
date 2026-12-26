@@ -279,7 +279,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "version: v21";
+const VERSION = "version: v24";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -577,8 +577,10 @@ function passaText(diagnos, kundtext){
         else if (k.length >= 4 && iDiagnos.some(w => k.includes(w))) poang += 1;
       });
 
-      const delar = ordet.split(/[ ,]+/).filter(w => w.length > 3);
+      const delar = ordet.split(/[ ,]+/).filter(w => w.length > 4);
       if (d.length >= 3 && delar.some(w => d.includes(w))) poang += 2;
+      // kundens ord räcker också, när det står i referensnamnet
+      if (k.length >= 4 && delar.some(w => k.includes(w))) poang += 1;
 
       return { r, poang };
     })
@@ -596,8 +598,9 @@ function katVal(){
    kundens beskrivning och från verkstadens eget fynd. Han bockar
    av det som inte gäller och lägger till fler om felet är två. */
 function refLista(diagnos, kundtext){
+  // alla rader med poäng är förslag — inte bara den högsta
   const traffar = passaText(diagnos, kundtext);
-  const valda = new Set(traffar.map(x => x.r.id));
+  const valda = new Set(traffar.filter(x => x.poang >= 1).map(x => x.r.id));
   const kr = n => Number(n).toLocaleString("sv-SE");
 
   const rad = (r, forvald) =>
@@ -609,8 +612,16 @@ function refLista(diagnos, kundtext){
 
   let h = "";
   if (traffar.length){
+    // ta bort dubbletter, behåll högsta poängen
+    const sedda = new Set();
+    const forslag = [];
+    traffar.forEach(x => {
+      if (sedda.has(x.r.id)) return;
+      sedda.add(x.r.id);
+      forslag.push(x.r);
+    });
     h += '<div class="refgrupp">Föreslaget utifrån felet</div>';
-    traffar.forEach(x => { h += rad(x.r, true); });
+    forslag.forEach(r => { h += rad(r, true); });
   }
   const ovriga = referenser.filter(x => !valda.has(x.id));
   if (ovriga.length){
@@ -691,6 +702,7 @@ async function oppnaArende(id){
       '<div class="kryss"><input type="checkbox" id="betald"><label for="betald">Kunden har betalat undersökningen</label></div>' +
       '<button class="btn" id="klar">Undersökningen klar</button>'
     );
+    // referenserna är hämtade ovan — rita listan först nu
     document.getElementById("ref").innerHTML = refLista("", valtArende.description);
     document.getElementById("klar").addEventListener("click", klarmarkera);
 
@@ -829,11 +841,10 @@ async function klarmarkera(){
   if (fel.length < 3) return visa("vk-msg", "Skriv vad du konstaterat.", "err");
   const betald = document.getElementById("betald").checked;
 
-  const refVald = document.getElementById("ref") ? document.getElementById("ref").value : "";
+  const refValda = valdaReferenser();
 
   const ins = await sb.from("inspection")
-    .update({ finding: fel, paid: betald, completed_at: new Date().toISOString(),
-              price_reference_id: refVald || null })
+    .update({ finding: fel, paid: betald, completed_at: new Date().toISOString() })
     .eq("case_id", valtArende.id).eq("workshop_id", minVerkstad)
     .select("id,finding,price_reference_id");
 
@@ -850,6 +861,12 @@ async function klarmarkera(){
   if (cu.error){
     return visa("vk-msg", "Fyndet sparades men kunde inte sättas som diagnos: " + cu.error.message, "err");
   }
+  // alla ikryssade referenser sparas i ett svep
+  if (refValda.length){
+    const sr = await sb.rpc("spara_referenser", { p_case: valtArende.id, p_ids: refValda });
+    if (sr.error) return visa("vk-msg", "Fyndet sparades men referenserna gick inte igenom: " + sr.error.message, "err");
+  }
+
   if (!cu.data || !cu.data.length || cu.data[0].diagnosis !== fel){
     return visa("vk-msg",
       "Fyndet sparades på undersökningen men diagnosen fastnade inte på ärendet " +
