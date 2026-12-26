@@ -267,7 +267,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "version: v16";
+const VERSION = "version: v17";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -562,6 +562,12 @@ function passaText(diagnos){
     .sort((a, b) => b.poang - a.poang);
 }
 
+function katVal(){
+  return kategorier.map(k =>
+    '<option value="' + k.id + '"' + (k.id === valtArende.category_id ? ' selected' : '') + '>' +
+    esc(katNamn(k.id)) + '</option>').join("");
+}
+
 function refVal(diagnos){
   const traffar = passaText(diagnos);
   let o = '<option value="">' +
@@ -639,13 +645,36 @@ async function oppnaArende(id){
       '<p class="lead">Undersökningen är bokad. Fyll i vad du hittar — det blir kundens diagnos.</p>' +
       kortRad("Undersökningsavgift", i && i.fee ? i.fee + " kr" : "ej satt") +
       '<label for="fel">Konstaterat fel</label>' +
-      '<textarea id="fel" placeholder="Kopplingsstång höger fram, glapp i nedre bussning"></textarea>' +
+      '<textarea id="fel" placeholder="Glapp i nedre bussning, höger fram"></textarea>' +
+      '<label for="kat">Kategori</label>' +
+      '<select id="kat">' + katVal() + '</select>' +
+      '<div class="hjalp">Stämmer inte kundens val? Byt här — referenslistan följer med.</div>' +
       '<label for="ref">' + esc(t("price.estimate.pick", "Vilket fel har du konstaterat?")) + '</label>' +
       '<select id="ref">' + refVal(document.getElementById("fel") ? document.getElementById("fel").value : "") + '</select>' +
       '<div class="kryss"><input type="checkbox" id="betald"><label for="betald">Kunden har betalat undersökningen</label></div>' +
       '<button class="btn" id="klar">Undersökningen klar</button>'
     );
     document.getElementById("klar").addEventListener("click", klarmarkera);
+
+    // byt kategori → rätt referenslista för felet
+    const katFalt = document.getElementById("kat");
+    if (katFalt){
+      katFalt.addEventListener("change", async () => {
+        const u = await sb.from("case_").update({ category_id: katFalt.value }).eq("id", valtArende.id);
+        if (u.error) return visa("vk-msg", "Kunde inte byta kategori: " + u.error.message, "err");
+        valtArende.category_id = katFalt.value;
+        await hamtaReferenser(katFalt.value);
+        const felNu = document.getElementById("fel").value;
+        document.getElementById("ref").innerHTML = refVal(felNu);
+        const vald = document.getElementById("ref").value;
+        document.querySelectorAll(".marknad").forEach(e => e.remove());
+        if (vald){
+          const r = referenser.find(x => x.id === vald);
+          if (r) document.getElementById("ref").insertAdjacentHTML("afterend", marknadsruta());
+        }
+        document.getElementById("rubrik").textContent = katNamn(katFalt.value);
+      });
+    }
 
     // skriv fyndet → listan föreslår rätt referens och rutan visar intervallet
     const felFalt = document.getElementById("fel");
