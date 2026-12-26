@@ -133,6 +133,7 @@
   .butik:first-of-type{border-top:0}
   .butik span:last-child{color:var(--rod);font-weight:700}
   .butik:hover{color:var(--rod)}
+  .hjalp{font-size:13px;color:var(--gra);margin-top:6px}
   .tom{color:var(--gra);font-size:14.5px}
   .dold{display:none}
   .fot{margin-top:34px;padding-top:18px;border-top:1px solid var(--linje);font-size:12.5px;color:var(--gra)}
@@ -256,7 +257,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "v25 · 2026-12-26";
+const VERSION = "v26 · 2026-12-26";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -439,6 +440,38 @@ function knapp(id, text){
 }
 
 /* Steg 1 — ny beskrivning */
+/* Kundens ord pekar ut kategorin. Han väljer inte ur en lista —
+   appen föreslår, han bekräftar. Fel kategori gav verkstaden fel
+   referenslista, och det var det felet som stoppade prisintervallet. */
+const KAT_ORD = [
+  ["car.brakes",    ["broms","bromsar","bromsbelägg","bromsskiva","gnisslar","gnissel","bromsar inte","handbroms","pedal"]],
+  ["car.suspension",["svänger","styr","styrning","glapp","knackar","bussning","stötdämpare","fjäder","länkarm","spindelled","styrled","skakar","vibration"]],
+  ["car.tires",     ["däck","hjul","punktering","hjullager","obalans","slitbana","däckslitage"]],
+  ["car.engine",    ["motor","tänder inte","startar inte","ryker","olja","kamrem","koppling","turbo","tomgång","drar dåligt","överhettad"]],
+  ["car.electrical",["el","lampa","ljus","batteri","generator","startmotor","laddar inte","felkod","instrument","blinkar"]],
+  ["car.body",      ["kaross","dörr","fönster","spegel","stötfångare","rost","lås","baklucka","inredning","säte"]]
+];
+
+function foreslaKategori(text){
+  const ruta = document.getElementById("kategoriforslag");
+  const val = document.getElementById("kategori");
+  if (!ruta || !val) return;
+  const d = (text || "").toLowerCase();
+  if (d.length < 4){ ruta.textContent = ""; return; }
+
+  let bast = null, poang = 0;
+  KAT_ORD.forEach(([slug, ord]) => {
+    const p = ord.filter(w => d.includes(w)).length;
+    if (p > poang){ poang = p; bast = slug; }
+  });
+  if (!bast || !poang){ ruta.textContent = ""; return; }
+
+  const k = kategorier.find(x => x.slug === bast);
+  if (!k) return;
+  val.value = k.id;
+  ruta.textContent = "Vi föreslår " + katNamn(k.id) + " utifrån din beskrivning. Ändra om det inte stämmer.";
+}
+
 function stegBeskriv(){
   valtArende = null;
   markeraSteg("beskriv");
@@ -450,18 +483,24 @@ function stegBeskriv(){
   ).join("");
 
   falt(
+    '<label for="beskrivning">Vad hör eller känner du?</label>' +
+    '<textarea id="beskrivning" placeholder="Det knackar vid höger framhjul, mest i låg fart över gupp"></textarea>' +
     '<label for="kategori">Vad gäller det?</label>' +
     '<select id="kategori">' + val + '</select>' +
+    '<div id="kategoriforslag" class="hjalp"></div>' +
     '<label for="objekt">Fordonsuppgifter (valfritt)</label>' +
     '<input id="objekt" placeholder="Regnr eller modell, t.ex. ABC123">' +
     '<label for="ort">Var står bilen? (postnummer eller ort)</label>' +
     '<input id="ort" placeholder="302 41 Halmstad">' +
     '<div class="kryss"><input type="checkbox" id="minpos"><label for="minpos">Använd min nuvarande position</label></div>' +
-    '<label for="beskrivning">Vad hör eller känner du?</label>' +
-    '<textarea id="beskrivning" placeholder="Det knackar vid höger framhjul, mest i låg fart över gupp"></textarea>' +
     '<button class="btn" id="skicka">Skicka in</button>'
   );
   document.getElementById("skicka").addEventListener("click", skapaArende);
+
+  // beskrivningen styr både kategori och symptom — kunden behöver bara bekräfta
+  const beskrivFalt = document.getElementById("beskrivning");
+  beskrivFalt.addEventListener("input", () => foreslaKategori(beskrivFalt.value));
+  beskrivFalt.addEventListener("blur",  () => foreslaKategori(beskrivFalt.value));
 }
 
 window.stegBeskriv = stegBeskriv;
