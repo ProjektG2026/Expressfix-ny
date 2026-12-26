@@ -279,7 +279,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "version: v27";
+const VERSION = "version: v28";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -853,9 +853,17 @@ async function klarmarkera(){
     .filter(Boolean).join(" + ");
   const diagnos = fel.length >= 3 ? fel : valdaNamn;
 
+  const arendeId = valtArende && valtArende.id;
+  if (!arendeId){
+    return visa("vk-msg", "Ärendet kunde inte läsas. Öppna det från listan igen.", "err");
+  }
+  if (!minVerkstad){
+    return visa("vk-msg", "Verkstaden kunde inte läsas. Logga ut och in igen.", "err");
+  }
+
   const ins = await sb.from("inspection")
     .update({ finding: diagnos, paid: betald, completed_at: new Date().toISOString() })
-    .eq("case_id", valtArende.id).eq("workshop_id", minVerkstad)
+    .eq("case_id", arendeId).eq("workshop_id", minVerkstad)
     .select("id,finding,price_reference_id");
 
   if (ins.error) return visa("vk-msg", "Kunde inte spara fyndet: " + ins.error.message, "err");
@@ -865,7 +873,7 @@ async function klarmarkera(){
       "Ta ärendet till undersökning en gång till.", "err");
   }
 
-  const cu = await sb.from("case_").update({ diagnosis: diagnos }).eq("id", valtArende.id)
+  const cu = await sb.from("case_").update({ diagnosis: diagnos }).eq("id", arendeId)
     .select("id,diagnosis");
 
   if (cu.error){
@@ -873,7 +881,7 @@ async function klarmarkera(){
   }
   // alla ikryssade referenser sparas i ett svep
   if (refValda.length){
-    const sr = await sb.rpc("spara_referenser", { p_case: valtArende.id, p_ids: refValda });
+    const sr = await sb.rpc("spara_referenser", { p_case: arendeId, p_ids: refValda });
     if (sr.error) return visa("vk-msg", "Fyndet sparades men referenserna gick inte igenom: " + sr.error.message, "err");
   }
 
@@ -884,12 +892,12 @@ async function klarmarkera(){
   }
 
   const r = await sb.rpc("transition_case", {
-    p_case_id: valtArende.id, p_to: "inspected", p_actor: anvandare.id, p_payload: null
+    p_case_id: arendeId, p_to: "inspected", p_actor: anvandare.id, p_payload: null
   });
   if (r.error) return visa("vk-msg", "Kunde inte flytta ärendet: " + r.error.message, "err");
 
   const r2 = await sb.rpc("transition_case", {
-    p_case_id: valtArende.id, p_to: "offered", p_actor: anvandare.id, p_payload: null
+    p_case_id: arendeId, p_to: "offered", p_actor: anvandare.id, p_payload: null
   });
   if (r2.error) return visa("vk-msg", "Felet sparades men ärendet kunde inte flyttas till offert: " + r2.error.message, "err");
 
