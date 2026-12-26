@@ -257,7 +257,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "v26 · 2026-12-26";
+const VERSION = "v28 · 2026-12-26";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -483,7 +483,7 @@ function stegBeskriv(){
   ).join("");
 
   falt(
-    '<label for="beskrivning">Vad hör eller känner du?</label>' +
+    '<label for="beskrivning">Beskriv vad som händer med bilen</label><div class="hjalp">När, hur ofta och vid vilken hastighet. Verkstaden läser detta först.</div>' +
     '<textarea id="beskrivning" placeholder="Det knackar vid höger framhjul, mest i låg fart över gupp"></textarea>' +
     '<label for="kategori">Vad gäller det?</label>' +
     '<select id="kategori">' + val + '</select>' +
