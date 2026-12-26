@@ -257,7 +257,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "v28 · 2026-12-26";
+const VERSION = "v29 · 2026-12-26";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -590,18 +590,23 @@ async function oppnaArende(id){
   valtArende = r.data;
 
   const ins = await sb.from("inspection")
-    .select("fee,paid,finding,scheduled_at,workshop_id,price_reference_id")
+    .select("id,fee,paid,finding,scheduled_at,workshop_id,price_reference_id")
     .eq("case_id", id);
   const inspektion = (ins.data && ins.data[0]) || null;
 
-  // referenspris: marknadsläge, inte ett pris på jobbet
-  let referens = null;
+  // referenspriser: marknadsläget för de åtgärder verkstaden kryssat i
+  let referenser = [];
   if (inspektion && inspektion.price_reference_id){
+    const ir = await sb.from("inspection_reference")
+      .select("price_reference_id").eq("inspection_id", inspektion.id);
+    let ids = (ir.data || []).map(x => x.price_reference_id);
+    if (!ids.length) ids = [inspektion.price_reference_id];
     const pr = await sb.from("price_reference")
       .select("work,low,high,source_name,observed_at")
-      .eq("id", inspektion.price_reference_id).maybeSingle();
-    referens = pr.data || null;
+      .in("id", ids);
+    referenser = pr.data || [];
   }
+  const referens = referenser[0] || null;
 
   const off = await sb.from("offer")
     .select("id,round,amount,available_at,uses_own_part,part_note,part_condition,reason,status,workshop_id")
@@ -717,7 +722,8 @@ function visaDiagnos(inspektion, referens){
   if (inspektion.finding || valtArende.diagnosis) del.push(kortRad("Konstaterat fel", inspektion.finding || valtArende.diagnosis));
   if (inspektion.fee || valtArende.inspection_fee) del.push(kortRad("Undersökning betald", (inspektion.fee || valtArende.inspection_fee) + " kr"));
   document.getElementById("resultat").insertAdjacentHTML("beforeend", del.join(""));
-  if (referens) document.getElementById("resultat").insertAdjacentHTML("beforeend", prisruta(referens, valtArende.object_ref));
+  referenser.forEach(r =>
+    document.getElementById("resultat").insertAdjacentHTML("beforeend", prisruta(r, valtArende.object_ref)));
 }
 
 /* Referenspris: vad felet brukar kosta i marknaden.
