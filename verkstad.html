@@ -122,6 +122,18 @@
   .marknad .vad{font-size:14px;color:#C9C9C6}
   .marknad .not{font-size:13px;color:#A9A9A6;margin-top:9px;max-width:52ch}
   .marknad .kalla{font-size:12px;color:#8E8E8B;margin-top:7px}
+  .reflista{border:1px solid var(--linje);border-radius:var(--r-sm);overflow:hidden;margin-top:8px;
+            background:linear-gradient(180deg,#fff,var(--ljus));box-shadow:var(--skugga-1)}
+  .refgrupp{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+            color:var(--gra);padding:10px 14px 6px;background:var(--ljus);border-top:1px solid var(--linje)}
+  .refgrupp:first-child{border-top:0}
+  .refrad{display:flex;align-items:center;gap:11px;padding:11px 14px;font-weight:400;
+          border-top:1px solid var(--linje);cursor:pointer;margin:0;font-size:14.5px}
+  .refrad:hover{background:#fff}
+  .refrad.forvald{background:linear-gradient(180deg,#EDF6F0,#E4F1E9)}
+  .refrad input{width:auto;accent-color:var(--rod)}
+  .refnamn{flex:1}
+  .refpris{color:var(--gra);white-space:nowrap}
   .tom{color:var(--gra);font-size:14.5px}
   .dold{display:none}
   .fot{margin-top:34px;padding-top:16px;border-top:1px solid var(--linje);font-size:12.5px;color:var(--gra)}
@@ -267,7 +279,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "version: v20";
+const VERSION = "version: v21";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -580,26 +592,37 @@ function katVal(){
     esc(katNamn(k.id)) + '</option>').join("");
 }
 
-function refVal(diagnos, kundtext){
+/* Krysslistan. Föreslagna rader förkryssas automatiskt — från
+   kundens beskrivning och från verkstadens eget fynd. Han bockar
+   av det som inte gäller och lägger till fler om felet är två. */
+function refLista(diagnos, kundtext){
   const traffar = passaText(diagnos, kundtext);
-  const eget = (diagnos || "").trim().length >= 3;
-  let o = '<option value="">' +
-    (traffar.length
-      ? esc(t("price.estimate.none", "Ingen referens vald — kunden får inget intervall"))
-      : esc(t("price.estimate.none", "Ingen referens vald"))) + '</option>';
-  const sedda = new Set();
-  traffar.forEach(x => {
-    if (sedda.has(x.r.id)) return;
-    sedda.add(x.r.id);
-    o += '<option value="' + x.r.id + '"' + (eget ? ' selected' : '') + '>' +
-      esc(x.r.work + " — " + x.r.low + "–" + x.r.high + " kr") + '</option>';
-  });
-  referenser.forEach(x => {
-    if (sedda.has(x.id)) return;
-    o += '<option value="' + x.id + '">' +
-      esc(x.work + " — " + x.low + "–" + x.high + " kr") + '</option>';
-  });
-  return o;
+  const valda = new Set(traffar.map(x => x.r.id));
+  const kr = n => Number(n).toLocaleString("sv-SE");
+
+  const rad = (r, forvald) =>
+    '<label class="refrad' + (forvald ? " forvald" : "") + '">' +
+      '<input type="checkbox" value="' + r.id + '"' + (forvald ? " checked" : "") + '>' +
+      '<span class="refnamn">' + esc(r.work) + '</span>' +
+      '<span class="refpris">' + kr(r.low) + '–' + kr(r.high) + ' kr</span>' +
+    '</label>';
+
+  let h = "";
+  if (traffar.length){
+    h += '<div class="refgrupp">Föreslaget utifrån felet</div>';
+    traffar.forEach(x => { h += rad(x.r, true); });
+  }
+  const ovriga = referenser.filter(x => !valda.has(x.id));
+  if (ovriga.length){
+    h += '<div class="refgrupp">' + (traffar.length ? "Andra arbeten i samma kategori" : "Arbeten i kategorin") + '</div>';
+    ovriga.forEach(x => { h += rad(x, false); });
+  }
+  if (!referenser.length) h = '<p class="tom">Inga referensrader för den här kategorin.</p>';
+  return h;
+}
+
+function valdaReferenser(){
+  return Array.from(document.querySelectorAll("#ref input:checked")).map(c => c.value);
 }
 
 
@@ -662,11 +685,13 @@ async function oppnaArende(id){
       '<label for="kat">Kategori</label>' +
       '<select id="kat">' + katVal() + '</select>' +
       '<div class="hjalp">Stämmer inte kundens val? Byt här — referenslistan följer med.</div>' +
-      '<label for="ref">' + esc(t("price.estimate.pick", "Vilket fel har du konstaterat?")) + '</label>' +
-      '<select id="ref">' + refVal(document.getElementById("fel") ? document.getElementById("fel").value : "", valtArende.description) + '</select>' +
+      '<label>Vilket fel har du konstaterat?</label>' +
+      '<div class="hjalp">Kryssa i de åtgärder som gäller — kunden ser ett intervall per åtgärd.</div>' +
+      '<div id="ref" class="reflista"></div>' +
       '<div class="kryss"><input type="checkbox" id="betald"><label for="betald">Kunden har betalat undersökningen</label></div>' +
       '<button class="btn" id="klar">Undersökningen klar</button>'
     );
+    document.getElementById("ref").innerHTML = refLista("", valtArende.description);
     document.getElementById("klar").addEventListener("click", klarmarkera);
 
     // byt kategori → rätt referenslista för felet
@@ -678,13 +703,7 @@ async function oppnaArende(id){
         valtArende.category_id = katFalt.value;
         await hamtaReferenser(katFalt.value);
         const felNu = document.getElementById("fel").value;
-        document.getElementById("ref").innerHTML = refVal(felNu);
-        const vald = document.getElementById("ref").value;
-        document.querySelectorAll(".marknad").forEach(e => e.remove());
-        if (vald){
-          const r = referenser.find(x => x.id === vald);
-          if (r) document.getElementById("ref").insertAdjacentHTML("afterend", marknadsruta());
-        }
+        document.getElementById("ref").innerHTML = refLista(felNu, valtArende.description);
         document.getElementById("rubrik").textContent = katNamn(katFalt.value);
       });
     }
@@ -693,10 +712,12 @@ async function oppnaArende(id){
     const felFalt = document.getElementById("fel");
     if (felFalt){
       felFalt.addEventListener("input", () => {
-        const valdNu = document.getElementById("ref").value;
-        document.getElementById("ref").innerHTML = refVal(felFalt.value, valtArende.description);
-        const ny = document.getElementById("ref").value;
-        if (ny && !valdNu) visMarknad();
+        const forvalda = valdaReferenser();
+        document.getElementById("ref").innerHTML = refLista(felFalt.value, valtArende.description);
+        forvalda.forEach(id => {
+          const c = document.querySelector('#ref input[value="' + id + '"]');
+          if (c) c.checked = true;
+        });
       });
     }
     return;
