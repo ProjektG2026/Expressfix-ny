@@ -279,7 +279,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "version: v24";
+const VERSION = "version: v25";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -838,13 +838,16 @@ async function taArende(){
 async function klarmarkera(){
   dolj("vk-msg");
   const fel = document.getElementById("fel").value.trim();
-  if (fel.length < 3) return visa("vk-msg", "Skriv vad du konstaterat.", "err");
   const betald = document.getElementById("betald").checked;
-
   const refValda = valdaReferenser();
 
+  // ett ikryssat arbete räcker — texten behövs bara när inget är kryssat
+  if (fel.length < 3 && !refValda.length){
+    return visa("vk-msg", "Kryssa i vilket arbete det gällde, eller skriv vad du konstaterat.", "err");
+  }
+
   const ins = await sb.from("inspection")
-    .update({ finding: fel, paid: betald, completed_at: new Date().toISOString() })
+    .update({ finding: diagnos, paid: betald, completed_at: new Date().toISOString() })
     .eq("case_id", valtArende.id).eq("workshop_id", minVerkstad)
     .select("id,finding,price_reference_id");
 
@@ -855,7 +858,12 @@ async function klarmarkera(){
       "Ta ärendet till undersökning en gång till.", "err");
   }
 
-  const cu = await sb.from("case_").update({ diagnosis: fel }).eq("id", valtArende.id)
+  const valdaNamn = refValda
+    .map(id => (referenser.find(x => x.id === id) || {}).work)
+    .filter(Boolean).join(" + ");
+  const diagnos = fel.length >= 3 ? fel : valdaNamn;
+
+  const cu = await sb.from("case_").update({ diagnosis: diagnos }).eq("id", valtArende.id)
     .select("id,diagnosis");
 
   if (cu.error){
@@ -867,7 +875,7 @@ async function klarmarkera(){
     if (sr.error) return visa("vk-msg", "Fyndet sparades men referenserna gick inte igenom: " + sr.error.message, "err");
   }
 
-  if (!cu.data || !cu.data.length || cu.data[0].diagnosis !== fel){
+  if (!cu.data || !cu.data.length || cu.data[0].diagnosis !== diagnos){
     return visa("vk-msg",
       "Fyndet sparades på undersökningen men diagnosen fastnade inte på ärendet " +
       "(RLS tillåter kanske inte uppdateringen). Kontakta admin.", "err");
