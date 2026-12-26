@@ -279,7 +279,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "version: v26";
+const VERSION = "version: v27";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -847,6 +847,12 @@ async function klarmarkera(){
     return visa("vk-msg", "Kryssa i vilket arbete det gällde, eller skriv vad du konstaterat.", "err");
   }
 
+  // diagnosen: verkstadens egen text, annars namnen på de ikryssade arbetena
+  const valdaNamn = refValda
+    .map(id => (referenser.find(x => x.id === id) || {}).work)
+    .filter(Boolean).join(" + ");
+  const diagnos = fel.length >= 3 ? fel : valdaNamn;
+
   const ins = await sb.from("inspection")
     .update({ finding: diagnos, paid: betald, completed_at: new Date().toISOString() })
     .eq("case_id", valtArende.id).eq("workshop_id", minVerkstad)
@@ -858,11 +864,6 @@ async function klarmarkera(){
       "Ingen undersökningsrad hittades för ärendet, så fyndet kunde inte sparas. " +
       "Ta ärendet till undersökning en gång till.", "err");
   }
-
-  const valdaNamn = refValda
-    .map(id => (referenser.find(x => x.id === id) || {}).work)
-    .filter(Boolean).join(" + ");
-  const diagnos = fel.length >= 3 ? fel : valdaNamn;
 
   const cu = await sb.from("case_").update({ diagnosis: diagnos }).eq("id", valtArende.id)
     .select("id,diagnosis");
