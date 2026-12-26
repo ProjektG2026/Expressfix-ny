@@ -267,7 +267,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "version: v19";
+const VERSION = "version: v20";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -545,17 +545,29 @@ const ORD = [
 ];
 
 /* Poängsätter varje referensrad mot diagnostexten. */
-function passaText(diagnos){
-  const d = (diagnos || "").toLowerCase();
-  if (d.length < 3) return [];
+/* Två texter vägs ihop:
+     kundens beskrivning — en ledtråd om området, väger lätt (1)
+     verkstadens fynd   — hans eget konstaterande, väger tungt (3)
+   Skriver han något eget vinner hans ord över kundens gissning. */
+function passaText(diagnos, kundtext){
+  const d = (diagnos || "").toLowerCase().trim();
+  const k = (kundtext || "").toLowerCase().trim();
+
   return referenser
     .map(r => {
-      const nyckel = (r.work || "").toLowerCase();
+      const ordet = (r.work || "").toLowerCase();
       let poang = 0;
+
       ORD.forEach(([iDiagnos, iReferens]) => {
-        if (iDiagnos.some(w => d.includes(w)) && iReferens.some(w => nyckel.includes(w))) poang += 3;
+        const passarReferens = iReferens.some(w => ordet.includes(w));
+        if (!passarReferens) return;
+        if (d.length >= 3 && iDiagnos.some(w => d.includes(w))) poang += 3;
+        else if (k.length >= 4 && iDiagnos.some(w => k.includes(w))) poang += 1;
       });
-      if (nyckel.split(/[ ,]+/).some(w => w.length > 3 && d.includes(w))) poang += 2;
+
+      const delar = ordet.split(/[ ,]+/).filter(w => w.length > 3);
+      if (d.length >= 3 && delar.some(w => d.includes(w))) poang += 2;
+
       return { r, poang };
     })
     .filter(x => x.poang > 0)
@@ -568,8 +580,9 @@ function katVal(){
     esc(katNamn(k.id)) + '</option>').join("");
 }
 
-function refVal(diagnos){
-  const traffar = passaText(diagnos);
+function refVal(diagnos, kundtext){
+  const traffar = passaText(diagnos, kundtext);
+  const eget = (diagnos || "").trim().length >= 3;
   let o = '<option value="">' +
     (traffar.length
       ? esc(t("price.estimate.none", "Ingen referens vald — kunden får inget intervall"))
@@ -578,7 +591,7 @@ function refVal(diagnos){
   traffar.forEach(x => {
     if (sedda.has(x.r.id)) return;
     sedda.add(x.r.id);
-    o += '<option value="' + x.r.id + '" selected>' +
+    o += '<option value="' + x.r.id + '"' + (eget ? ' selected' : '') + '>' +
       esc(x.r.work + " — " + x.r.low + "–" + x.r.high + " kr") + '</option>';
   });
   referenser.forEach(x => {
@@ -650,7 +663,7 @@ async function oppnaArende(id){
       '<select id="kat">' + katVal() + '</select>' +
       '<div class="hjalp">Stämmer inte kundens val? Byt här — referenslistan följer med.</div>' +
       '<label for="ref">' + esc(t("price.estimate.pick", "Vilket fel har du konstaterat?")) + '</label>' +
-      '<select id="ref">' + refVal(document.getElementById("fel") ? document.getElementById("fel").value : "") + '</select>' +
+      '<select id="ref">' + refVal(document.getElementById("fel") ? document.getElementById("fel").value : "", valtArende.description) + '</select>' +
       '<div class="kryss"><input type="checkbox" id="betald"><label for="betald">Kunden har betalat undersökningen</label></div>' +
       '<button class="btn" id="klar">Undersökningen klar</button>'
     );
@@ -681,7 +694,7 @@ async function oppnaArende(id){
     if (felFalt){
       felFalt.addEventListener("input", () => {
         const valdNu = document.getElementById("ref").value;
-        document.getElementById("ref").innerHTML = refVal(felFalt.value);
+        document.getElementById("ref").innerHTML = refVal(felFalt.value, valtArende.description);
         const ny = document.getElementById("ref").value;
         if (ny && !valdNu) visMarknad();
       });
