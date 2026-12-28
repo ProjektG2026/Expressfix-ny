@@ -257,7 +257,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "v31 · 2026-12-28";
+const VERSION = "v32 · 2026-12-28";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -655,13 +655,13 @@ async function oppnaArende(id){
 
   else if (s === "inspected" || s === "offered"){
     markeraSteg("offert");
-    visaDiagnos(inspektion);
+    visaDiagnos(inspektion, referenser);
     visaOfferter(offerter, s, verkstader);
   }
 
   else if (s === "declined"){
     markeraSteg("val");
-    visaDiagnos(inspektion);
+    visaDiagnos(inspektion, referenser);
     falt('<p class="lead">Du har tackat nej till priset. Undersökningen är betald — nu kan du lägga ut ärendet igen och se om någon kan göra det billigare.</p>' +
       '<button class="btn" id="lagut">Lägg ut igen</button>');
     document.getElementById("lagut").addEventListener("click", lagUtIgen);
@@ -669,7 +669,7 @@ async function oppnaArende(id){
 
   else if (s === "change_pending" && andring){
     markeraSteg("val");
-    visaDiagnos(inspektion);
+    visaDiagnos(inspektion, referenser);
     falt('<p class="lead">Verkstaden har hittat något mer. Arbetet fortsätter först när du godkänt.</p>' +
       andringsruta(andring));
     kopplaAndring();
@@ -677,7 +677,7 @@ async function oppnaArende(id){
 
   else if ((s === "accepted" || s === "in_progress") && andring && andring.approved === null){
     markeraSteg("val");
-    visaDiagnos(inspektion);
+    visaDiagnos(inspektion, referenser);
     falt('<p class="lead">Verkstaden har hittat något mer. Arbetet fortsätter först när du godkänt.</p>' +
       andringsruta(andring));
     kopplaAndring();
@@ -685,7 +685,7 @@ async function oppnaArende(id){
 
   else if (s === "accepted" || s === "in_progress"){
     markeraSteg("val");
-    visaDiagnos(inspektion);
+    visaDiagnos(inspektion, referenser);
     falt('<p class="lead">Jobbet är antaget och pågår.</p>' +
       kortRad("Status", statusText(s)) +
       '<button class="btn btn-sek" id="avsluta">Jobbet är klart — avsluta</button>');
@@ -694,7 +694,7 @@ async function oppnaArende(id){
 
   else if (s === "completed"){
     markeraSteg("val");
-    visaDiagnos(inspektion);
+    visaDiagnos(inspektion, referenser);
     falt('<p class="lead">Ärendet är avslutat.</p>' +
       '<button class="btn" id="betygsatt">Sätt betyg</button>');
     document.getElementById("betygsatt").addEventListener("click", () =>
@@ -712,7 +712,7 @@ function visaHuvud(){
   document.getElementById("resultat").innerHTML =
     '<div class="kort"><strong>' + esc(valtArende.object_ref || "Utan fordonsuppgifter") + '</strong>' +
     '<div class="rad"><span>' + esc(katNamn(valtArende.category_id)) + '</span>' +
-    '<span>' + esc(sakerhetsText(valtArende.safety_flag)) + '</span>' +
+    '<span>' + esc(valtArende.object_ref || '') + '</span>' +
     (valtArende.round >= 2 ? '<span>nytt bud tillgängligt</span>' : '') + '</div></div>';
 }
 
@@ -720,13 +720,13 @@ function kortRad(etikett, varde){
   return '<div class="kort"><div class="rad" style="margin:0"><span>' + esc(etikett) + '</span><span>' + esc(varde) + '</span></div></div>';
 }
 
-function visaDiagnos(inspektion){
+function visaDiagnos(inspektion, lista){
   if (!inspektion) return;
   const del = [];
   if (inspektion.finding || valtArende.diagnosis) del.push(kortRad("Konstaterat fel", inspektion.finding || valtArende.diagnosis));
   if (inspektion.fee || valtArende.inspection_fee) del.push(kortRad("Undersökning betald", (inspektion.fee || valtArende.inspection_fee) + " kr"));
   document.getElementById("resultat").insertAdjacentHTML("beforeend", del.join(""));
-  referenser.forEach(r =>
+  (lista || []).forEach(r =>
     document.getElementById("resultat").insertAdjacentHTML("beforeend", prisruta(r, valtArende.object_ref)));
 }
 
