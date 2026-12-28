@@ -257,7 +257,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const VERSION = "v29 · 2026-12-26";
+const VERSION = "v30 · 2026-12-28";
 document.getElementById("ver").textContent = "version: " + VERSION;
 
 const SB_URL = "https://pgzxpcthzqonkhtwkcla.supabase.co";
@@ -488,8 +488,9 @@ function stegBeskriv(){
     '<label for="kategori">Vad gäller det?</label>' +
     '<select id="kategori">' + val + '</select>' +
     '<div id="kategoriforslag" class="hjalp"></div>' +
-    '<label for="objekt">Fordonsuppgifter (valfritt)</label>' +
-    '<input id="objekt" placeholder="Regnr eller modell, t.ex. ABC123">' +
+    '<label for="objekt">Bilens registreringsnummer</label>' +
+    '<input id="objekt" placeholder="ABC123">' +
+    '<div class="hjalp">Regnumret är så verkstaden hittar rätt del till din bil. Har du det inte till hands går det bra att skriva märke och modell i stället.</div>' +
     '<label for="ort">Var står bilen? (postnummer eller ort)</label>' +
     '<input id="ort" placeholder="302 41 Halmstad">' +
     '<div class="kryss"><input type="checkbox" id="minpos"><label for="minpos">Använd min nuvarande position</label></div>' +
